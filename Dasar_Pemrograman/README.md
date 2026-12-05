@@ -38,5 +38,21 @@
 <!-- YOUTUBE-PLAYLIST-URL: https://youtube.com/playlist?list=PLPHDUqKUvWIw&si=l_WaM5m8eZ80Uc39 -->
 
 <!-- YOUTUBE-PLAYLIST:START -->
-<p align="center"><em>Kisi-kisi video akan muncul otomatis di sini setelah link playlist YouTube diisi.</em></p>
+<div align="center">
+
+[![Playlist YouTube](https://img.shields.io/badge/Playlist-Buka_di_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/playlist?list=PLPHDUqKUvWIw)
+
+</div>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://www.youtube.com/watch?v=V_E2WuBTFDE"><img src="https://img.youtube.com/vi/V_E2WuBTFDE/mqdefault.jpg" width="100%" alt="Intro Playlist Dasar Pemrograman" /></a><br>
+      <strong>Intro Playlist Dasar Pemrograman</strong><br>
+      <sub>Dipublikasikan: 2026-12-05</sub><br><br>
+      <a href="https://www.youtube.com/watch?v=V_E2WuBTFDE"><img src="https://img.shields.io/badge/Tonton_di_YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="Tonton di YouTube" /></a>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
 <!-- YOUTUBE-PLAYLIST:END -->
