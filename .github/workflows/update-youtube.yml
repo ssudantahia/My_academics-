@@ -1,12 +1,22 @@
 name: Update Semua Playlist YouTube
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**/README.md'
+      - '.github/scripts/update_youtube.py'
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-youtube-readme
+  cancel-in-progress: false
 
 jobs:
   update-readme:
@@ -20,10 +30,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Perbarui semua kisi-kisi playlist di README
+      - name: Pindai README dan perbarui kisi-kisi YouTube
         run: python .github/scripts/update_youtube.py
 
-      - name: Simpan perubahan jika ada video baru
+      - name: Simpan perubahan jika ada pembaruan
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
