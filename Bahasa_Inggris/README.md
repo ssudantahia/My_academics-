@@ -14,4 +14,15 @@
 ## Kisi-Kisi Video Playlist
 
 <!-- YOUTUBE-PLAYLIST:START -->
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://www.youtube.com/watch?v=-rV4_snfgqA"><img src="https://img.youtube.com/vi/-rV4_snfgqA/mqdefault.jpg" width="100%" alt="Happy Desember 2025" /></a><br>
+      <strong>Happy Desember 2025</strong><br>
+      <sub>Dipublikasikan: 2025-12-22</sub><br><br>
+      <a href="https://www.youtube.com/watch?v=-rV4_snfgqA"><img src="https://img.shields.io/badge/Tonton_di_YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="Tonton di YouTube" /></a>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
 <!-- YOUTUBE-PLAYLIST:END -->
