@@ -1,0 +1,174 @@
+Tidak perlu membuat ulang poin 2 dan poin 3. Anda cukup memiliki 1 file skrip Python dan 1 file workflow bot saja untuk melayani seluruh repositori My_academics, berapa pun jumlah playlist yang Anda tambahkan di masa depan.
+Solusi praktisnya adalah mengubah skrip Python agar membaca daftar peta playlist (PLAYLISTS). Dengan begitu, setiap kali Anda punya playlist mata kuliah baru nanti, Anda tidak perlu menyentuh file .yml lagi—cukup tambahkan 1 baris di bagian paling atas skrip Python dan taruh penanda di README.md folder tujuan.
+Cara Kerja Sistem 1 Bot untuk Banyak Playlist
+Ganti isi poin 2 dan poin 3 Anda dengan versi multi-playlist di bawah ini sejak sekarang agar siap berkembang kapan saja:
+1. .github/scripts/update_youtube.py (Versi Multi-Playlist)
+Perhatikan bagian PLAYLISTS = { ... } di paling atas. Saat ini hanya Bahasa_Inggris yang aktif, sedangkan contoh di bawahnya dinonaktifkan sementara dengan tanda #.
+import html
+import os
+import re
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+
+# =========================================================================
+# DAFTAR PLAYLIST OTOMATIS
+# Format: "Jalur/Folder/README.md": "ID_PLAYLIST_YOUTUBE",
+# =========================================================================
+PLAYLISTS = {
+    "Bahasa_Inggris/README.md": "PLPOSHkDXY5-nftQm9PdPLjiwkijaI4f9H",
+    # Contoh jika suatu saat menambah playlist lain (hapus tanda # di depan):
+    # "Dasar_Pemrograman/README.md": "ID_PLAYLIST_DASAR_PEMROGRAMAN",
+    # "Peningkatan_Mandiri/Cybersecurity/README.md": "ID_PLAYLIST_CYBERSECURITY",
+}
+
+START_MARKER = "<!-- YOUTUBE-PLAYLIST:START -->"
+END_MARKER = "<!-- YOUTUBE-PLAYLIST:END -->"
+
+
+def fetch_videos(playlist_id):
+    feed_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={playlist_id}"
+    req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as response:
+        xml_data = response.read()
+
+    root = ET.fromstring(xml_data)
+    ns = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "yt": "http://www.youtube.com/xml/schemas/2015",
+    }
+
+    videos = []
+    for entry in root.findall("atom:entry", ns):
+        vid_el = entry.find("yt:videoId", ns)
+        title_el = entry.find("atom:title", ns)
+        pub_el = entry.find("atom:published", ns)
+        if vid_el is None or title_el is None:
+            continue
+        videos.append({
+            "id": vid_el.text.strip(),
+            "title": html.escape(title_el.text.strip()),
+            "date": pub_el.text[:10] if pub_el is not None and pub_el.text else "",
+        })
+    return videos
+
+
+def build_grid(items):
+    if not items:
+        return '<p align="center"><em>Belum ada video publik di playlist ini.</em></p>'
+    rows = ["<table>"]
+    for i in range(0, len(items), 2):
+        rows.append("  <tr>")
+        for video in items[i:i + 2]:
+            url = f"https://www.youtube.com/watch?v={video['id']}"
+            thumb = f"https://img.youtube.com/vi/{video['id']}/mqdefault.jpg"
+            badge = "https://img.shields.io/badge/Tonton_di_YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white"
+            cell = (
+                f'    <td width="50%" align="center" valign="top">\n'
+                f'      <a href="{url}"><img src="{thumb}" width="100%" alt="{video["title"]}" /></a><br>\n'
+                f'      <strong>{video["title"]}</strong><br>\n'
+                f'      <sub>Dipublikasikan: {video["date"]}</sub><br><br>\n'
+                f'      <a href="{url}"><img src="{badge}" alt="Tonton di YouTube" /></a>\n'
+                f'    </td>'
+            )
+            rows.append(cell)
+        if len(items[i:i + 2]) == 1:
+            rows.append('    <td width="50%"></td>')
+        rows.append("  </tr>")
+    rows.append("</table>")
+    return "\n".join(rows)
+
+
+def update_readme(readme_path, playlist_id):
+    if not os.path.exists(readme_path):
+        print(f"[LEWATI] File tidak ditemukan: {readme_path}")
+        return False
+
+    with open(readme_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    pattern = re.compile(
+        re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
+        re.DOTALL,
+    )
+    if not pattern.search(content):
+        print(f"[LEWATI] Penanda tidak ditemukan di: {readme_path}")
+        return False
+
+    videos = fetch_videos(playlist_id)
+    grid_html = build_grid(videos)
+    new_section = f"{START_MARKER}\n{grid_html}\n{END_MARKER}"
+    updated_content = pattern.sub(lambda _: new_section, content, count=1)
+
+    with open(readme_path, "w", encoding="utf-8") as f:
+        f.write(updated_content)
+
+    print(f"[OK] {readme_path} diperbarui ({len(videos)} video).")
+    return True
+
+
+def main():
+    if not PLAYLISTS:
+        sys.exit("Error: Daftar PLAYLISTS masih kosong.")
+
+    failed = []
+    for path, pid in PLAYLISTS.items():
+        try:
+            ok = update_readme(path, pid.strip())
+            if not ok:
+                failed.append(path)
+        except Exception as exc:
+            print(f"[ERROR] Gagal memproses {path}: {exc}")
+            failed.append(path)
+
+    if failed:
+        sys.exit(f"Selesai dengan kendala pada: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()
+
+2. .github/workflows/update-youtube.yml (Versi Global)
+File ini tidak lagi mengunci satu nama folder saja. Perintah git add -u otomatis mendeteksi dan menyimpan semua README.md yang mengalami perubahan video dalam satu kali jalan.
+name: Update Semua Playlist YouTube
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil isi repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Perbarui semua kisi-kisi playlist di README
+        run: python .github/scripts/update_youtube.py
+
+      - name: Simpan perubahan jika ada video baru
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git diff --staged --quiet || (git commit -m "chore(youtube): perbarui otomatis kisi-kisi playlist" && git push)
+
+Yang Perlu Anda Lakukan Saat Punya Playlist Baru Nanti
+Jika bulan depan atau semester depan Anda membuat playlist YouTube baru (misalnya untuk Matematika_Diskrit), Anda cukup melakukan 2 langkah singkat di Chrome HP:
+ * Tambahkan dua baris penanda di posisi yang Anda inginkan di dalam Matematika_Diskrit/README.md:
+   <!-- YOUTUBE-PLAYLIST:START -->
+<!-- YOUTUBE-PLAYLIST:END -->
+
+ * Tambahkan 1 baris baru di dalam daftar PLAYLISTS pada file .github/scripts/update_youtube.py:
+   "Matematika_Diskrit/README.md": "ID_PLAYLIST_BARU_ANDA",
+
+Simpan (Commit), dan bot yang sama otomatis akan mengurus Bahasa_Inggris sekaligus Matematika_Diskrit setiap 6 jam tanpa perlu membuat workflow atau skrip tambahan apa pun.
