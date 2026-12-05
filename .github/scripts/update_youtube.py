@@ -5,38 +5,46 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 
-PLAYLIST_ID = os.environ.get("YOUTUBE_PLAYLIST_ID", "").strip()
-README_PATH = "Bahasa_Inggris/README.md"
+# =========================================================================
+# DAFTAR PLAYLIST OTOMATIS
+# Format: "Jalur/Folder/README.md": "ID_PLAYLIST_YOUTUBE",
+# =========================================================================
+PLAYLISTS = {
+    "Bahasa_Inggris/README.md": "PLPOSHkDXY5-nftQm9PdPLjiwkijaI4f9H",
+    # Contoh jika suatu saat menambah playlist lain (hapus tanda # di depan):
+    # "Dasar_Pemrograman/README.md": "ID_PLAYLIST_DASAR_PEMROGRAMAN",
+    # "Peningkatan_Mandiri/Cybersecurity/README.md": "ID_PLAYLIST_CYBERSECURITY",
+}
+
 START_MARKER = "<!-- YOUTUBE-PLAYLIST:START -->"
 END_MARKER = "<!-- YOUTUBE-PLAYLIST:END -->"
 
-if not PLAYLIST_ID:
-    sys.exit("Error: YOUTUBE_PLAYLIST_ID belum diisi.")
 
-feed_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={PLAYLIST_ID}"
-req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0"})
+def fetch_videos(playlist_id):
+    feed_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={playlist_id}"
+    req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as response:
+        xml_data = response.read()
 
-with urllib.request.urlopen(req, timeout=20) as response:
-    xml_data = response.read()
+    root = ET.fromstring(xml_data)
+    ns = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "yt": "http://www.youtube.com/xml/schemas/2015",
+    }
 
-root = ET.fromstring(xml_data)
-ns = {
-    "atom": "http://www.w3.org/2005/Atom",
-    "yt": "http://www.youtube.com/xml/schemas/2015",
-}
-
-videos = []
-for entry in root.findall("atom:entry", ns):
-    vid_el = entry.find("yt:videoId", ns)
-    title_el = entry.find("atom:title", ns)
-    pub_el = entry.find("atom:published", ns)
-    if vid_el is None or title_el is None:
-        continue
-    videos.append({
-        "id": vid_el.text.strip(),
-        "title": html.escape(title_el.text.strip()),
-        "date": pub_el.text[:10] if pub_el is not None and pub_el.text else "",
-    })
+    videos = []
+    for entry in root.findall("atom:entry", ns):
+        vid_el = entry.find("yt:videoId", ns)
+        title_el = entry.find("atom:title", ns)
+        pub_el = entry.find("atom:published", ns)
+        if vid_el is None or title_el is None:
+            continue
+        videos.append({
+            "id": vid_el.text.strip(),
+            "title": html.escape(title_el.text.strip()),
+            "date": pub_el.text[:10] if pub_el is not None and pub_el.text else "",
+        })
+    return videos
 
 
 def build_grid(items):
@@ -65,22 +73,51 @@ def build_grid(items):
     return "\n".join(rows)
 
 
-with open(README_PATH, "r", encoding="utf-8") as f:
-    content = f.read()
+def update_readme(readme_path, playlist_id):
+    if not os.path.exists(readme_path):
+        print(f"[LEWATI] File tidak ditemukan: {readme_path}")
+        return False
 
-pattern = re.compile(
-    re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
-    re.DOTALL,
-)
+    with open(readme_path, "r", encoding="utf-8") as f:
+        content = f.read()
 
-if not pattern.search(content):
-    sys.exit(f"Error: Penanda {START_MARKER} dan {END_MARKER} tidak ditemukan di {README_PATH}.")
+    pattern = re.compile(
+        re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
+        re.DOTALL,
+    )
+    if not pattern.search(content):
+        print(f"[LEWATI] Penanda tidak ditemukan di: {readme_path}")
+        return False
 
-grid_html = build_grid(videos)
-new_section = f"{START_MARKER}\n{grid_html}\n{END_MARKER}"
-updated_content = pattern.sub(lambda _: new_section, content, count=1)
+    videos = fetch_videos(playlist_id)
+    grid_html = build_grid(videos)
+    new_section = f"{START_MARKER}\n{grid_html}\n{END_MARKER}"
+    updated_content = pattern.sub(lambda _: new_section, content, count=1)
 
-with open(README_PATH, "w", encoding="utf-8") as f:
-    f.write(updated_content)
+    with open(readme_path, "w", encoding="utf-8") as f:
+        f.write(updated_content)
 
-print(f"Berhasil memperbarui {len(videos)} video ke {README_PATH}.")
+    print(f"[OK] {readme_path} diperbarui ({len(videos)} video).")
+    return True
+
+
+def main():
+    if not PLAYLISTS:
+        sys.exit("Error: Daftar PLAYLISTS masih kosong.")
+
+    failed = []
+    for path, pid in PLAYLISTS.items():
+        try:
+            ok = update_readme(path, pid.strip())
+            if not ok:
+                failed.append(path)
+        except Exception as exc:
+            print(f"[ERROR] Gagal memproses {path}: {exc}")
+            failed.append(path)
+
+    if failed:
+        sys.exit(f"Selesai dengan kendala pada: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()
