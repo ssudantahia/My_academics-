@@ -38,5 +38,21 @@
 <!-- YOUTUBE-PLAYLIST-URL: https://youtube.com/playlist?list=PLBF-IMMjynlQ&si=ePCDilLGW5VR3Okr -->
 
 <!-- YOUTUBE-PLAYLIST:START -->
-<p align="center"><em>Selama masih hidup kesempatan itu selalu ada😎</em></p>
+<div align="center">
+
+[![Playlist YouTube](https://img.shields.io/badge/Playlist-Buka_di_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/playlist?list=PLBF-IMMjynlQ)
+
+</div>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://www.youtube.com/watch?v=2REMDt0dYjo"><img src="https://img.youtube.com/vi/2REMDt0dYjo/mqdefault.jpg" width="100%" alt="Intro Bahasa Inggris" /></a><br>
+      <strong>Intro Bahasa Inggris</strong><br>
+      <sub>Dipublikasikan: 2026-12-05</sub><br><br>
+      <a href="https://www.youtube.com/watch?v=2REMDt0dYjo"><img src="https://img.shields.io/badge/Tonton_di_YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="Tonton di YouTube" /></a>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
 <!-- YOUTUBE-PLAYLIST:END -->
