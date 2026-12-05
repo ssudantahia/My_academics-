@@ -1,4 +1,4 @@
-name: Update Playlist YouTube Bahasa Inggris
+name: Update Semua Playlist YouTube
 
 on:
   schedule:
@@ -20,14 +20,12 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Perbarui kisi-kisi video di README
-        env:
-          YOUTUBE_PLAYLIST_ID: "PLPOSHkDXY5-nftQm9PdPLjiwkijaI4f9H"
+      - name: Perbarui semua kisi-kisi playlist di README
         run: python .github/scripts/update_youtube.py
 
       - name: Simpan perubahan jika ada video baru
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "Bahasa_Inggris/README.md"
-          git diff --staged --quiet || (git commit -m "chore(youtube): perbarui otomatis kisi-kisi Bahasa Inggris" && git push)
+          git add -u
+          git diff --staged --quiet || (git commit -m "chore(youtube): perbarui otomatis kisi-kisi playlist" && git push)
