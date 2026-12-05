@@ -1,7 +1,3 @@
-# Sesi 1
-
-
-
 <!-- YOUTUBE-PLAYLIST:START -->
 <!-- YOUTUBE-PLAYLIST:END -->
 
