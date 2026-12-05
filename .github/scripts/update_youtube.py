@@ -1,27 +1,34 @@
 import html
-import os
 import re
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
-# =========================================================================
-# DAFTAR PLAYLIST OTOMATIS
-# Format: "Jalur/Folder/README.md": "ID_PLAYLIST_YOUTUBE",
-# =========================================================================
-PLAYLISTS = {
-    "Bahasa_Inggris/README.md": "PLPOSHkDXY5-nftQm9PdPLjiwkijaI4f9H",
-    "Dasar_Pemrograman/README.md": "V_E2WuBTFDE?si=rCGtk7ymNfLwLowG",
-    # Contoh jika suatu saat menambah playlist lain (hapus tanda # di depan):
-    # "Dasar_Pemrograman/README.md": "ID_PLAYLIST_DASAR_PEMROGRAMAN",
-    # "Peningkatan_Mandiri/Cybersecurity/README.md": "ID_PLAYLIST_CYBERSECURITY",
-}
-
+URL_PATTERN = re.compile(r"<!--\s*YOUTUBE-PLAYLIST-URL:\s*(.*?)\s*-->", re.IGNORECASE)
 START_MARKER = "<!-- YOUTUBE-PLAYLIST:START -->"
 END_MARKER = "<!-- YOUTUBE-PLAYLIST:END -->"
+MARKER_PATTERN = re.compile(
+    re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
+    re.DOTALL,
+)
+
+PLACEHOLDER_PREFIXES = ("ISI_", "GANTI_", "BELUM", "CONTOH", "TEMPEL")
 
 
-def fetch_videos(playlist_id):
+def extract_playlist_id(raw_value: str) -> str:
+    value = raw_value.strip()
+    if not value or value.upper().startswith(PLACEHOLDER_PREFIXES):
+        return ""
+    match = re.search(r"[?&]list=([A-Za-z0-9_-]+)", value)
+    if match:
+        return match.group(1)
+    if re.fullmatch(r"[A-Za-z0-9_-]{10,}", value):
+        return value
+    return ""
+
+
+def fetch_videos(playlist_id: str) -> list[dict]:
     feed_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={playlist_id}"
     req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=20) as response:
@@ -38,7 +45,7 @@ def fetch_videos(playlist_id):
         vid_el = entry.find("yt:videoId", ns)
         title_el = entry.find("atom:title", ns)
         pub_el = entry.find("atom:published", ns)
-        if vid_el is None or title_el is None:
+        if vid_el is None or title_el is None or not vid_el.text or not title_el.text:
             continue
         videos.append({
             "id": vid_el.text.strip(),
@@ -48,9 +55,17 @@ def fetch_videos(playlist_id):
     return videos
 
 
-def build_grid(items):
+def build_section(playlist_id: str, items: list[dict]) -> str:
+    playlist_url = f"https://www.youtube.com/playlist?list={playlist_id}"
+    header = (
+        '<div align="center">\n\n'
+        f'[![Playlist YouTube](https://img.shields.io/badge/Playlist-Buka_di_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)]({playlist_url})\n\n'
+        "</div>\n\n"
+    )
+
     if not items:
-        return '<p align="center"><em>Belum ada video publik di playlist ini.</em></p>'
+        return header + '<p align="center"><em>Belum ada video publik di playlist ini.</em></p>'
+
     rows = ["<table>"]
     for i in range(0, len(items), 2):
         rows.append("  <tr>")
@@ -71,53 +86,59 @@ def build_grid(items):
             rows.append('    <td width="50%"></td>')
         rows.append("  </tr>")
     rows.append("</table>")
-    return "\n".join(rows)
+    return header + "\n".join(rows)
 
 
-def update_readme(readme_path, playlist_id):
-    if not os.path.exists(readme_path):
-        print(f"[LEWATI] File tidak ditemukan: {readme_path}")
-        return False
+def process_readme(readme_path: Path) -> str:
+    content = readme_path.read_text(encoding="utf-8")
+    url_match = URL_PATTERN.search(content)
+    if not url_match:
+        return "skip"
 
-    with open(readme_path, "r", encoding="utf-8") as f:
-        content = f.read()
-
-    pattern = re.compile(
-        re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
-        re.DOTALL,
-    )
-    if not pattern.search(content):
-        print(f"[LEWATI] Penanda tidak ditemukan di: {readme_path}")
-        return False
+    raw_value = url_match.group(1)
+    playlist_id = extract_playlist_id(raw_value)
+    if not playlist_id:
+        print(f"[LEWATI] {readme_path}: Link playlist belum diisi atau tidak valid ({raw_value!r}).")
+        return "skip"
 
     videos = fetch_videos(playlist_id)
-    grid_html = build_grid(videos)
-    new_section = f"{START_MARKER}\n{grid_html}\n{END_MARKER}"
-    updated_content = pattern.sub(lambda _: new_section, content, count=1)
+    rendered = build_section(playlist_id, videos)
+    new_block = f"{START_MARKER}\n{rendered}\n{END_MARKER}"
 
-    with open(readme_path, "w", encoding="utf-8") as f:
-        f.write(updated_content)
+    if MARKER_PATTERN.search(content):
+        updated = MARKER_PATTERN.sub(lambda _: new_block, content, count=1)
+    else:
+        updated = content.rstrip() + f"\n\n---\n\n## Kisi-Kisi Video Playlist YouTube\n\n{new_block}\n"
 
-    print(f"[OK] {readme_path} diperbarui ({len(videos)} video).")
-    return True
+    if updated != content:
+        readme_path.write_text(updated, encoding="utf-8")
+        print(f"[OK] {readme_path} diperbarui ({len(videos)} video).")
+    else:
+        print(f"[SAMA] {readme_path} sudah mutakhir ({len(videos)} video).")
+    return "ok"
 
 
-def main():
-    if not PLAYLISTS:
-        sys.exit("Error: Daftar PLAYLISTS masih kosong.")
+def main() -> None:
+    readmes = [
+        p for p in sorted(Path(".").rglob("README.md"))
+        if not any(part.startswith(".") for part in p.parts)
+    ]
 
-    failed = []
-    for path, pid in PLAYLISTS.items():
+    ok_count = 0
+    error_count = 0
+
+    for readme in readmes:
         try:
-            ok = update_readme(path, pid.strip())
-            if not ok:
-                failed.append(path)
+            status = process_readme(readme)
+            if status == "ok":
+                ok_count += 1
         except Exception as exc:
-            print(f"[ERROR] Gagal memproses {path}: {exc}")
-            failed.append(path)
+            error_count += 1
+            print(f"[GAGAL] {readme}: {exc}")
 
-    if failed:
-        sys.exit(f"Selesai dengan kendala pada: {', '.join(failed)}")
+    print(f"\nRingkasan: {ok_count} berhasil diproses, {error_count} gagal.")
+    if ok_count == 0 and error_count > 0:
+        sys.exit("Semua playlist gagal diambil. Periksa link atau visibilitas playlist YouTube.")
 
 
 if __name__ == "__main__":
