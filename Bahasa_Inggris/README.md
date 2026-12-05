@@ -11,7 +11,7 @@
 
 ---
 
-## Kisi-Kisi Video Playlist
+## Video Playlist
 
 <!-- YOUTUBE-PLAYLIST:START -->
 <table>
