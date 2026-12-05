@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 # =========================================================================
 PLAYLISTS = {
     "Bahasa_Inggris/README.md": "PLPOSHkDXY5-nftQm9PdPLjiwkijaI4f9H",
+    "Dasar_Pemrograman/README.md": "V_E2WuBTFDE?si=rCGtk7ymNfLwLowG",
     # Contoh jika suatu saat menambah playlist lain (hapus tanda # di depan):
     # "Dasar_Pemrograman/README.md": "ID_PLAYLIST_DASAR_PEMROGRAMAN",
     # "Peningkatan_Mandiri/Cybersecurity/README.md": "ID_PLAYLIST_CYBERSECURITY",
