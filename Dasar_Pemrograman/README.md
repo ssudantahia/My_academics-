@@ -42,6 +42,8 @@
 
 [![Playlist YouTube](https://img.shields.io/badge/Playlist-Buka_di_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/playlist?list=PLPHDUqKUvWIw)
 
+[![Update Semua Playlist YouTube](https://github.com/ssudantahia/My_academics-/actions/workflows/update-youtube.yml/badge.svg)](https://github.com/ssudantahia/My_academics-/actions/workflows/update-youtube.yml)
+
 </div>
 
 <table>
